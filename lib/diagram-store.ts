@@ -3,13 +3,9 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "@/lib/toast";
 
-const STORAGE_KEY = "mermaid:last";
-
 type Listener = () => void;
 
-let currentCode: string = "";
-const listeners = new Set<Listener>();
-let hydrated = false;
+export type Engine = "mermaid" | "drawio";
 
 function safeGetItem(key: string): string | null {
   try {
@@ -37,61 +33,78 @@ function safeRemoveItem(key: string): boolean {
   }
 }
 
-function notify() {
-  listeners.forEach((l) => l());
+export function getEngine(): Engine {
+  return safeGetItem("ui:engine") === "drawio" ? "drawio" : "mermaid";
 }
 
-export const diagramStore = {
-  hydrate(): void {
-    if (hydrated || typeof window === "undefined") return;
-    const stored = safeGetItem(STORAGE_KEY);
-    if (stored) {
-      currentCode = stored;
-    }
-    hydrated = true;
-    notify();
-  },
+export function saveEngine(engine: Engine) {
+  safeSetItem("ui:engine", engine);
+}
 
-  getCurrent(): string {
-    return currentCode;
-  },
+function createStore(key: string) {
+  let currentCode = "";
+  const listeners = new Set<Listener>();
+  let hydrated = false;
 
-  commit(newCode: string): { persisted: boolean } {
-    currentCode = newCode;
-    let persisted = true;
-    if (typeof window !== "undefined") {
-      if (newCode === "") {
-        persisted = safeRemoveItem(STORAGE_KEY);
-      } else {
-        persisted = safeSetItem(STORAGE_KEY, newCode);
+  function notify() {
+    listeners.forEach((l) => l());
+  }
+
+  return {
+    hydrate(): void {
+      if (hydrated || typeof window === "undefined") return;
+      const stored = safeGetItem(key);
+      if (stored) {
+        currentCode = stored;
       }
-      if (!persisted) {
-        toast.emit(
-          "Couldn't save the diagram to local storage — it'll stay in this session only.",
-          "warning",
-        );
-      }
-    }
-    notify();
-    return { persisted };
-  },
+      hydrated = true;
+      notify();
+    },
 
-  subscribe(listener: Listener): () => void {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
-};
+    getCurrent(): string {
+      return currentCode;
+    },
+
+    commit(newCode: string): { persisted: boolean } {
+      currentCode = newCode;
+      let persisted = true;
+      if (typeof window !== "undefined") {
+        if (newCode === "") {
+          persisted = safeRemoveItem(key);
+        } else {
+          persisted = safeSetItem(key, newCode);
+        }
+        if (!persisted) {
+          toast.emit(
+            "Couldn't save the diagram to local storage — it'll stay in this session only.",
+            "warning",
+          );
+        }
+      }
+      notify();
+      return { persisted };
+    },
+
+    subscribe(listener: Listener): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+export const diagramStore = createStore("mermaid:last");
+export const drawioStore = createStore("drawio:last");
 
 function getServerSnapshot(): string {
   return "";
 }
 
-export function useDiagramCode(): string {
+export function useDiagramCode(store = diagramStore): string {
   return useSyncExternalStore(
-    diagramStore.subscribe,
-    diagramStore.getCurrent,
+    store.subscribe,
+    store.getCurrent,
     getServerSnapshot,
   );
 }

@@ -19,7 +19,7 @@ const asset = (path: string) => `${basePath}${path}`;
 export const metadata: Metadata = {
   metadataBase,
   title: "Saygram",
-  description: "Build Mermaid diagrams by voice using the OpenAI Realtime API.",
+  description: "Build Mermaid and draw.io diagrams by voice with AWS architecture guidance.",
   icons: {
     icon: [
       { url: asset("/favicon.ico"), sizes: "any" },
@@ -36,13 +36,13 @@ export const metadata: Metadata = {
   manifest: asset("/site.webmanifest"),
   openGraph: {
     title: "Saygram",
-    description: "Build Mermaid diagrams by voice using the OpenAI Realtime API.",
+    description: "Build Mermaid and draw.io diagrams by voice with AWS architecture guidance.",
     images: [asset("/screenshot.png")],
   },
   twitter: {
     card: "summary_large_image",
     title: "Saygram",
-    description: "Build Mermaid diagrams by voice using the OpenAI Realtime API.",
+    description: "Build Mermaid and draw.io diagrams by voice with AWS architecture guidance.",
     images: [asset("/screenshot.png")],
   },
 };

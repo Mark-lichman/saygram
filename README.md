@@ -6,17 +6,25 @@
 ![Powered by OpenAI Realtime API](https://img.shields.io/badge/Powered_by-OpenAI_Realtime_API-orange?logo=openai)
 <a href="https://divinoborges.github.io/saygram/"><img src="https://img.shields.io/badge/demo-Try%20it%20live-ff69b4" alt="Try it Live" /></a>
 
-Build Mermaid diagrams by voice using the OpenAI Realtime API.
+Build Mermaid and draw.io diagrams by voice using the OpenAI Realtime API.
 
 ![screenshot](./public/screenshot.png)
 
-Saygram is a Next.js app that connects your microphone to the [OpenAI Realtime API](https://platform.openai.com/docs/guides/realtime) over [WebRTC](https://developers.openai.com/api/docs/guides/realtime-webrtc/) and lets a model author and edit a single Mermaid diagram while you talk. The model uses [function calling](https://developers.openai.com/api/docs/guides/realtime-conversations/) to mutate the diagram in place, the canvas re-renders live, and you can drop into the side panel at any time to edit the Mermaid source by hand.
+Saygram connects your microphone to the [OpenAI Realtime API](https://platform.openai.com/docs/guides/realtime) over WebRTC. Choose **Mermaid** for source-based diagrams or **draw.io** for visual editing with AWS architecture shapes. Each engine keeps its own drawing locally. Stop the session before switching engines; switching does not convert or replace either drawing.
+
+## AWS architecture discussions
+
+Select **draw.io** and try **AWS example** on a blank canvas without a key, or start a voice session and describe a workload. For example: “In the São Paulo Region, put an ALB in front of Fargate tasks in private subnets across two AZs.” Then say “Add a DynamoDB table and show how the tasks reach it.” The assistant uses `edit_drawio` to update nodes and connectors by ID. It is prompted to distinguish agreed decisions from Well-Architected recommendations, not to certify compliance. General diagrams are supported too.
+
+Ask “Move Lambda below API Gateway” for a targeted move, “Separate overlapping shapes” to preserve the existing layout where possible, or “Rearrange the entire diagram” for a fresh layout. Positions are relative to their containing group. Ask “Reroute the lines” or click **Route lines** to replace connector bends without moving shapes. Routing favors paths around obstacles with fewer crossings and shared segments. Self-loops and unattached lines are left alone.
+
+Edit shapes directly or download the native `.drawio` file. The official embedded editor at `https://embed.diagrams.net/` receives the drawing, not your OpenAI key. To use a trusted self-hosted editor, set `NEXT_PUBLIC_DRAWIO_URL` before building. Voice edits target the first page. When voice is enabled the model receives diagram labels, relationships, positions and sizes.
 
 ## What you can do
 
 - **Dictate diagrams in plain language.** Describe what you want, in any language; the assistant replies in the language you used.
 - **Pick from any supported Mermaid type.** The model can produce `flowchart`, `sequence`, `class`, `state`, `er`, `gantt`, `mindmap`, `timeline`, `pie`, `journey`, `gitGraph`, `quadrantChart`, `requirement`, `c4`, `sankey`, and `block` diagrams.
-- **Two model tools drive every change.**
+- **Two model tools drive Mermaid changes.**
   - `set_diagram(mermaid_code, diagram_type)` — full replace, used for new diagrams, type switches, or large restructures.
   - `patch_diagram(find, replace)` — targeted edit; `find` must be a unique exact substring of the current code, otherwise the patch fails and the model retries or falls back to `set_diagram`.
 - **Edit the source directly.** A collapsible side panel exposes the live Mermaid code; edits are committed back into the same store the model reads from, so the next voice instruction works against your hand edits.
@@ -70,7 +78,7 @@ npm run dev
 
 The app will be available at [http://localhost:3000](http://localhost:3000).
 
-## Using the app
+## Using Mermaid
 
 1. **Start a session.** The status bar sits at the bottom-center of the canvas. Click the connect button — the status flips through `connecting` → `listening` once the WebRTC peer connection is established.
 2. **Toggle the microphone.** The mic button next to the connect button mutes/unmutes you mid-session. Stopping the session resets the conversation.
@@ -85,7 +93,7 @@ The app will be available at [http://localhost:3000](http://localhost:3000).
 Reach for these files when you want to change behavior:
 
 - **Model behavior, voice, and prompt** — `lib/config.ts`. `BASE_INSTRUCTIONS` is the system prompt the model receives, and `VOICE` selects the Realtime voice (defaults to `coral`).
-- **Tool surface** — `lib/diagram-tools.ts`. Add, remove, or rename the tools the model can call. The Realtime session loads whatever this file exports.
+- **Tool surface** — `lib/diagram-tools.ts` for Mermaid, `lib/drawio-tools.ts` for draw.io instructions and tools, and `lib/drawio.ts` for AWS shapes, layout and XML edits.
 - **Theming** — `lib/workspace-styles.ts` maps Cloudscape design tokens to workspace styles. `lib/theme-pref.ts` sets the initial mode and `lib/theme-mode.ts` follows OS changes.
 
 ## License

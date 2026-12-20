@@ -9,6 +9,8 @@ export type SessionStatus =
 interface StatusBarProps {
   status: SessionStatus;
   isListening: boolean;
+  speakerMuted: boolean;
+  onSpeakerToggleClick: () => void;
   onStartStopClick: () => void;
   onMicToggleClick: () => void;
 }
@@ -32,6 +34,8 @@ const STATUS_TYPE = {
 export default function StatusBar({
   status,
   isListening,
+  speakerMuted,
+  onSpeakerToggleClick,
   onStartStopClick,
   onMicToggleClick,
 }: StatusBarProps) {
@@ -59,6 +63,13 @@ export default function StatusBar({
         disabled={!isConnected}
         onClick={onMicToggleClick}
       />
+      {isConnected && (
+        <IconButton
+          icon={speakerMuted ? "audio-off" : "audio-full"}
+          label={speakerMuted ? "Unmute speaker" : "Mute speaker"}
+          onClick={onSpeakerToggleClick}
+        />
+      )}
     </div>
   );
 }
