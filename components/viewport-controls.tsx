@@ -1,5 +1,6 @@
 "use client";
 
+import IconButton from "@/components/icon-button";
 import { type Ref } from "react";
 import type { ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
 
@@ -16,35 +17,18 @@ export default function ViewportControls({
     (transformRef as { current: ReactZoomPanPinchRef | null })?.current ?? null;
 
   return (
-    <div
-      className="flex flex-col p-1 gap-1"
-      style={{
-        background: "var(--md-sys-color-surface-container)",
-        borderRadius: "var(--md-sys-shape-corner-large)",
-        boxShadow: "var(--md-sys-elevation-level-1)",
-      }}
-    >
-      <md-icon-button
+    <div className="toolbar flex flex-col gap-1">
+      <IconButton
+        icon="zoom-in"
+        label="Zoom in"
         onClick={() => getRef()?.zoomIn()}
-        aria-label="Zoom in"
-        title="Zoom in"
-      >
-        <span className="material-symbols-outlined">add</span>
-      </md-icon-button>
-      <md-icon-button
+      />
+      <IconButton
+        icon="zoom-out"
+        label="Zoom out"
         onClick={() => getRef()?.zoomOut()}
-        aria-label="Zoom out"
-        title="Zoom out"
-      >
-        <span className="material-symbols-outlined">remove</span>
-      </md-icon-button>
-      <md-icon-button
-        onClick={onFit}
-        aria-label="Fit to screen"
-        title="Fit to screen"
-      >
-        <span className="material-symbols-outlined">fit_screen</span>
-      </md-icon-button>
+      />
+      <IconButton icon="zoom-to-fit" label="Fit to screen" onClick={onFit} />
     </div>
   );
 }

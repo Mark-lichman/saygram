@@ -1,5 +1,7 @@
 "use client";
 
+import Alert from "@cloudscape-design/components/alert";
+import Link from "@cloudscape-design/components/link";
 import ApiKeyButton from "@/components/api-key-button";
 import ApiKeyDialog, { type DialogReason } from "@/components/api-key-dialog";
 import CodeSidePanel from "@/components/code-side-panel";
@@ -17,6 +19,7 @@ import {
 } from "@/lib/constants";
 import { diagramStore, useDiagramCode } from "@/lib/diagram-store";
 import { dispatchDiagramTool } from "@/lib/diagram-tools";
+import { SessionError } from "@/lib/session-error";
 import {
   PANEL_COLLAPSED_WIDTH,
   panelState,
@@ -25,9 +28,8 @@ import {
   usePanelState,
   usePanelWidth,
 } from "@/lib/panel-state";
-import { applyM3Theme, DEFAULT_SEED } from "@/lib/m3-theme";
-import { resolveScheme } from "@/lib/theme-pref";
-import "@/lib/m3-elements";
+import { useSystemMode } from "@/lib/theme-mode";
+import { workspaceStyles } from "@/lib/workspace-styles";
 
 type RealtimeClientSecret = {
   value: string;
@@ -48,6 +50,7 @@ export default function App() {
   const [isSessionActive, setIsSessionActive] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [status, setStatus] = useState<SessionStatus>("disconnected");
+  const [sessionError, setSessionError] = useState<SessionError | null>(null);
 
   const [dataChannel, setDataChannel] = useState<RTCDataChannel | null>(null);
   const peerConnection = useRef<RTCPeerConnection | null>(null);
@@ -69,14 +72,7 @@ export default function App() {
     apiKeyStore.hydrate();
   }, []);
 
-  // Apply the M3 token palette on mount and re-apply when the OS scheme flips.
-  useEffect(() => {
-    const refresh = () => applyM3Theme(DEFAULT_SEED, resolveScheme());
-    refresh();
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    mq.addEventListener("change", refresh);
-    return () => mq.removeEventListener("change", refresh);
-  }, []);
+  const mode = useSystemMode();
 
   const panel = usePanelState();
   const panelCollapsed = panel === "collapsed";
@@ -90,6 +86,7 @@ export default function App() {
 
     try {
       if (!isSessionStarted) {
+        setSessionError(null);
         setIsSessionStarted(true);
         setStatus("connecting");
 
@@ -128,7 +125,7 @@ export default function App() {
         }
 
         if (!sessionResponse.ok) {
-          throw new Error(await sessionResponse.text());
+          throw await SessionError.fromResponse(sessionResponse);
         }
 
         const session: RealtimeClientSecret = await sessionResponse.json();
@@ -191,7 +188,7 @@ export default function App() {
         });
 
         if (!sdpResponse.ok) {
-          throw new Error(await sdpResponse.text());
+          throw await SessionError.fromResponse(sdpResponse);
         }
 
         const answer: RTCSessionDescriptionInit = {
@@ -203,7 +200,6 @@ export default function App() {
         peerConnection.current = activePeerConnection;
       }
     } catch (error) {
-      console.error("Error starting session:", error);
       stream?.getTracks().forEach((track) => track.stop());
       pc?.close();
       tracks.current = null;
@@ -213,11 +209,27 @@ export default function App() {
       setIsSessionActive(false);
       setIsListening(false);
       setStatus("error");
+      if (error instanceof SessionError) {
+        setSessionError(error);
+      } else if (
+        error instanceof DOMException && error.name === "NotAllowedError"
+      ) {
+        setSessionError(
+          new SessionError("Allow microphone access in your browser, then try again."),
+        );
+      } else {
+        setSessionError(
+          new SessionError(
+            "Couldn't start the voice session. Check your connection and microphone, then try again.",
+          ),
+        );
+      }
     }
   }
 
   // Stop current session, clean up peer connection and data channel
   function stopSession() {
+    setSessionError(null);
     if (dataChannel) {
       dataChannel.close();
     }
@@ -351,10 +363,14 @@ export default function App() {
       const handleMessage = (e: MessageEvent) => {
         const event = JSON.parse(e.data);
 
-        if (event.type === "error") {
-          console.error("Realtime error:", event);
-          setLogs((prev) => [event, ...prev]);
-          setStatus("error");
+        if (
+          event.type === "error" ||
+          (event.type === "response.done" && event.response?.status === "failed")
+        ) {
+          // A failed response doesn't necessarily close the WebRTC session.
+          const error = event.error ?? event.response?.status_details?.error;
+          setSessionError(SessionError.fromApi(error));
+          setStatus((prev) => (prev === "model_speaking" ? "listening" : prev));
           return;
         }
 
@@ -444,16 +460,38 @@ export default function App() {
   if (!mounted) return null;
 
   return (
-    <div className="relative size-full">
-      <div
-        className={`absolute top-0 left-0 h-full ${
+    <div className="workspace" style={workspaceStyles}>
+      <main
+        className={`canvas ${
           isPanelResizing ? "" : "transition-[right] duration-200 ease-out"
         }`}
         style={{
-          right: panelCollapsed ? PANEL_COLLAPSED_WIDTH : panelWidth,
+          right: panelCollapsed ? PANEL_COLLAPSED_WIDTH : `min(${panelWidth}px, 55%)`,
         }}
       >
-        <DiagramCanvas code={diagramCode} parseError={parseError} />
+        <Logs messages={logs} />
+        <DiagramCanvas code={diagramCode} parseError={parseError} mode={mode} />
+        {sessionError && (
+          <div className="absolute top-16 inset-x-4 mx-auto max-w-md z-30">
+            <Alert
+              type="error"
+              header="Voice session error"
+              dismissible
+              dismissAriaLabel="Dismiss session error"
+              onDismiss={() => setSessionError(null)}
+            >
+              {sessionError.message}{" "}
+              {sessionError.showBilling && (
+                <Link
+                  external
+                  href="https://platform.openai.com/settings/organization/billing/"
+                >
+                  Manage OpenAI billing
+                </Link>
+              )}
+            </Alert>
+          </div>
+        )}
         <div className="absolute top-4 right-4 z-30">
           <ApiKeyButton
             showRequiredBadge={!storedKey}
@@ -463,7 +501,7 @@ export default function App() {
             }}
           />
         </div>
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30">
+        <div className="session-controls toolbar">
           <StatusBar
             status={status}
             isListening={isListening}
@@ -471,7 +509,7 @@ export default function App() {
             onMicToggleClick={handleMicToggleClick}
           />
         </div>
-      </div>
+      </main>
       <CodeSidePanel
         code={diagramCode}
         collapsed={panelCollapsed}

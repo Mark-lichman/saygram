@@ -27,7 +27,7 @@ The system SHALL provide a modal dialog that lets the user enter, view (masked),
 - **THEN** a single sentence is visible reading something equivalent to: "Your key is stored only in this browser. It's sent to this app's server only when you start a session, and forwarded to OpenAI to issue a short-lived client secret."
 
 ### Requirement: Trigger control in app chrome
-The system SHALL render an icon-button trigger for the API-key dialog in the top-right corner of the app, immediately to the left of the existing theme toggle. The button MUST use a Material Symbol consistent with a key (`key` or `vpn_key`) and MUST visibly indicate when no key is configured anywhere — neither in browser storage nor on the server.
+The system SHALL render a Cloudscape icon button with the `key` icon at the top right of the canvas. It MUST visibly indicate when no key is configured.
 
 #### Scenario: Trigger is reachable when disconnected
 - **WHEN** the app first mounts in the disconnected state

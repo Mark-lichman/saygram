@@ -6,8 +6,8 @@ export default {
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
-  // Layout-only utility classes are kept; visual properties (color, typography,
-  // radius, shadow) come from M3 token CSS variables, not Tailwind extensions.
+  // Leave component defaults to Cloudscape.
+  corePlugins: { preflight: false },
   theme: { extend: {} },
   plugins: [],
 } satisfies Config;

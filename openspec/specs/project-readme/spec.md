@@ -37,11 +37,11 @@ The README SHALL render a **Live Demo** badge as the first item in the badge row
 
 ### Requirement: README badge row reflects the current stack
 
-The badge row SHALL include badges for the load-bearing pieces of the actual stack listed in `package.json`: License (MIT), Built with Next.js, Powered by OpenAI Realtime API, React 19, TypeScript, Tailwind CSS, Mermaid, Material 3. The badge row MUST NOT include badges that resolve to "unknown" or 404 (e.g., CI status when no workflow exists, package version when `private: true`).
+The badge row SHALL include badges for the load-bearing pieces of the actual stack listed in `package.json`: License (MIT), Built with Next.js, Powered by OpenAI Realtime API, React 19, TypeScript, Tailwind CSS, Mermaid, Cloudscape. The badge row MUST NOT include badges that resolve to "unknown" or 404 (e.g., CI status when no workflow exists, package version when `private: true`).
 
 #### Scenario: Required badges present
 - **WHEN** the README is rendered
-- **THEN** the badge row SHALL contain (in any order after the leading Live Demo badge) badges for: License/MIT, Next.js, OpenAI Realtime API, React, TypeScript, Tailwind, Mermaid, Material 3
+- **THEN** the badge row SHALL contain (in any order after the leading Live Demo badge) badges for: License/MIT, Next.js, OpenAI Realtime API, React, TypeScript, Tailwind, Mermaid, Cloudscape
 
 #### Scenario: No broken or always-unknown badges
 - **WHEN** every badge image URL in the README is fetched
@@ -64,7 +64,7 @@ The README SHALL provide setup instructions sufficient for a self-hoster to clon
 
 ### Requirement: README describes the diagram interaction surface
 
-The README SHALL include a section that describes what the user can do with Saygram: voice-driven diagram creation/editing, the supported Mermaid diagram types, the two model tools (`set_diagram`, `patch_diagram`) sourced from `lib/diagram-tools.ts` / `lib/config.ts`, the editable side panel (`components/code-side-panel.tsx`), the viewport pan/zoom controls (`components/viewport-controls.tsx`), the export controls (PDF/SVG/PNG via `lib/diagram-export.ts` and `components/export-controls.tsx`), the local persistence of the diagram and panel layout, and the M3 (Material 3) theming that follows the OS color scheme.
+The README SHALL include a section that describes what the user can do with Saygram: voice-driven diagram creation/editing, the supported Mermaid diagram types, the two model tools (`set_diagram`, `patch_diagram`) sourced from `lib/diagram-tools.ts` / `lib/config.ts`, the editable side panel (`components/code-side-panel.tsx`), the viewport pan/zoom controls (`components/viewport-controls.tsx`), the export controls (PDF/SVG/PNG via `lib/diagram-export.ts` and `components/export-controls.tsx`), the local persistence of the diagram and panel layout, and the Cloudscape theming that follows the OS color scheme.
 
 #### Scenario: Supported diagram types are listed
 - **WHEN** the diagram-interaction section is read
@@ -81,7 +81,7 @@ The README SHALL include a section that describes what the user can do with Sayg
 
 ### Requirement: README points at the correct customization seams
 
-The "Customization" section of the README SHALL point self-hosters at the actual customization seams that exist in the current code: model behavior (`lib/config.ts` — `BASE_INSTRUCTIONS`, `VOICE`), the tool surface (`lib/diagram-tools.ts`), and theming (`lib/m3-theme.ts`, `lib/theme-pref.ts`). It MUST NOT instruct readers to edit any file that does not exist on `main`.
+The "Customization" section of the README SHALL point self-hosters at the actual customization seams that exist in the current code: model behavior (`lib/config.ts` — `BASE_INSTRUCTIONS`, `VOICE`), the tool surface (`lib/diagram-tools.ts`), and theming (`lib/theme-mode.ts`, `lib/theme-pref.ts`). It MUST NOT instruct readers to edit any file that does not exist on `main`.
 
 #### Scenario: Customization pointers reference real files
 - **WHEN** every file path mentioned in the Customization section is checked against the working tree

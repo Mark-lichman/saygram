@@ -1,6 +1,7 @@
 # Saygram
 
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Cloudscape](https://img.shields.io/badge/UI-Cloudscape-0972d3)](https://cloudscape.design/)
 ![Built with Next.js](https://img.shields.io/badge/Built_with-Next.js_15-black?logo=nextdotjs)
 ![Powered by OpenAI Realtime API](https://img.shields.io/badge/Powered_by-OpenAI_Realtime_API-orange?logo=openai)
 <a href="https://divinoborges.github.io/saygram/"><img src="https://img.shields.io/badge/demo-Try%20it%20live-ff69b4" alt="Try it Live" /></a>
@@ -22,7 +23,7 @@ Saygram is a Next.js app that connects your microphone to the [OpenAI Realtime A
 - **Pan and zoom the canvas.** Viewport controls (pan, zoom in/out, reset) sit on the canvas itself.
 - **Export the diagram.** PDF, SVG, and PNG export are available from the canvas controls.
 - **Local persistence.** Your current diagram, the side panel layout, and your API key (if you supplied one in the UI) are kept in `localStorage` so a refresh doesn't lose state.
-- **Material 3 theming.** Tokens are derived from a seed color and follow your OS light/dark preference automatically.
+- **Cloudscape Design System.** The interface follows your OS light/dark preference automatically.
 
 ## Getting started
 
@@ -85,7 +86,7 @@ Reach for these files when you want to change behavior:
 
 - **Model behavior, voice, and prompt** — `lib/config.ts`. `BASE_INSTRUCTIONS` is the system prompt the model receives, and `VOICE` selects the Realtime voice (defaults to `coral`).
 - **Tool surface** — `lib/diagram-tools.ts`. Add, remove, or rename the tools the model can call. The Realtime session loads whatever this file exports.
-- **Theming** — `lib/m3-theme.ts` derives the Material 3 token palette from a seed color, and `lib/theme-pref.ts` handles light/dark resolution against the OS preference.
+- **Theming** — `lib/workspace-styles.ts` maps Cloudscape design tokens to workspace styles. `lib/theme-pref.ts` sets the initial mode and `lib/theme-mode.ts` follows OS changes.
 
 ## License
 

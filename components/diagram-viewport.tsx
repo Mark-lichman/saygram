@@ -103,7 +103,7 @@ export default function DiagramViewport({
       ref={containerRef}
       tabIndex={0}
       onKeyDown={handleKeyDown}
-      className="size-full outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-slate-500"
+      className="size-full viewport"
     >
       <TransformWrapper
         ref={transformRef}

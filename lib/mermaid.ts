@@ -2,16 +2,17 @@
 
 import mermaid from "mermaid";
 
-let initialized = false;
+type DiagramTheme = "default" | "dark";
+let activeTheme: DiagramTheme | undefined;
 
-function ensureInitialized() {
-  if (initialized) return;
+function ensureInitialized(theme: DiagramTheme = activeTheme ?? "default") {
+  if (activeTheme === theme) return;
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: "loose",
-    theme: "default",
+    theme,
   });
-  initialized = true;
+  activeTheme = theme;
 }
 
 export type ParseResult =
@@ -35,8 +36,9 @@ export async function parseMermaid(code: string): Promise<ParseResult> {
 export async function renderMermaid(
   id: string,
   code: string,
+  theme: DiagramTheme,
 ): Promise<RenderResult> {
-  ensureInitialized();
+  ensureInitialized(theme);
   try {
     const { svg } = await mermaid.render(id, code);
     return { ok: true, svg };

@@ -39,30 +39,30 @@ When OpenAI rejects the resolved key (HTTP 401 from `client_secrets`), the serve
 - **THEN** server logs and the response body MUST NOT contain the value of the `Authorization` header or the env var; the response MUST carry `Cache-Control: no-store`
 
 ### Requirement: Connection status indicator
-The system SHALL display a visible status indicator implemented as an `<md-assist-chip>` Material Design 3 component, showing exactly one of: `disconnected`, `connecting`, `listening`, `model speaking`, `error`. The chip's container and label colors SHALL come from the M3 semantic color tokens per the state mapping defined by the `material-design-components` capability. The indicator MUST update in response to state transitions in the Realtime session lifecycle. The start/stop button and microphone toggle next to the chip SHALL be `<md-filled-tonal-icon-button>` components using Material Symbols glyphs (`play_arrow` / `stop` for the session toggle, `mic` / `mic_off` for the microphone toggle).
+The system SHALL use a Cloudscape StatusIndicator for the current Realtime session state, with a primary start/stop Button and a microphone icon Button. The indicator MUST follow session transitions.
 
 #### Scenario: Connecting
 - **WHEN** the user starts a session and the connection handshake is in progress
-- **THEN** the chip shows `connecting` with `--md-sys-color-tertiary-container` background and `--md-sys-color-on-tertiary-container` foreground; the leading dot pulses with M3-spec emphasized motion
+- **THEN** the indicator shows `connecting` with type `loading`
 
 #### Scenario: Listening
 - **WHEN** the session is connected and the user is not currently being responded to
-- **THEN** the chip shows `listening` with `--md-sys-color-primary-container` background and `--md-sys-color-on-primary-container` foreground
+- **THEN** the indicator shows `listening` with type `success`
 
 #### Scenario: Model speaking
 - **WHEN** the model is actively producing audio output
-- **THEN** the chip shows `model speaking` with `--md-sys-color-secondary-container` background and `--md-sys-color-on-secondary-container` foreground
+- **THEN** the indicator shows `model speaking` with type `in-progress`
 
 #### Scenario: Error
 - **WHEN** the session encounters an error (failed handshake, dropped connection, fatal API error)
-- **THEN** the chip shows `error` with `--md-sys-color-error-container` background and `--md-sys-color-on-error-container` foreground, and the `<md-filled-tonal-icon-button>` start button (showing the `play_arrow` Material Symbol) is enabled to retry
+- **THEN** the indicator shows `error` with type `error` and the start button is enabled to retry
 
-#### Scenario: Cluster uses M3 components only
+#### Scenario: Cloudscape session controls
 - **WHEN** a developer inspects the rendered status cluster DOM
-- **THEN** the cluster contains an `<md-assist-chip>` and two `<md-filled-tonal-icon-button>` web components — no plain `<div>` styled to look like a chip and no plain `<button>`s with `lucide-react` icons
+- **THEN** the cluster contains a StatusIndicator and two Cloudscape Buttons
 
 ### Requirement: Status bar positioned at bottom-center of the diagram canvas
-The connection status pill, start/stop button, and microphone toggle SHALL render as a single horizontal cluster anchored at the bottom-center of the diagram canvas region, with the cluster horizontally centered over the visible canvas in both panel-expanded and panel-collapsed states. The cluster MUST NOT overlap the right-side code panel header (where the "Copy code" button lives) regardless of panel state.
+The connection status indicator, start/stop button, and microphone toggle SHALL render as a single horizontal cluster anchored at the bottom-center of the diagram canvas region, with the cluster horizontally centered over the visible canvas in both panel-expanded and panel-collapsed states. The cluster MUST NOT overlap the right-side code panel header (where the "Copy code" button lives) regardless of panel state.
 
 #### Scenario: Panel expanded
 - **WHEN** the right-side code panel is in its expanded state
@@ -74,7 +74,7 @@ The connection status pill, start/stop button, and microphone toggle SHALL rende
 
 #### Scenario: Disconnected at mount
 - **WHEN** the app first mounts and the session is `disconnected`
-- **THEN** the cluster is already visible at the bottom-center of the canvas region with the disconnected pill and an enabled start button — it is not hidden or positioned off-screen
+- **THEN** the cluster is already visible at the bottom-center of the canvas region with the disconnected indicator and an enabled start button — it is not hidden or positioned off-screen
 
 ### Requirement: Read-only behavior when disconnected
 The diagram canvas and code panel SHALL remain functional in read-only mode while the session is disconnected, using the diagram source loaded from `localStorage`.

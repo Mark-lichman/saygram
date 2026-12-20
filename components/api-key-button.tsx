@@ -1,6 +1,7 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import IconButton from "@/components/icon-button";
+import { colorTextStatusError } from "@cloudscape-design/design-tokens";
 
 interface ApiKeyButtonProps {
   showRequiredBadge: boolean;
@@ -15,34 +16,14 @@ export default function ApiKeyButton({
     ? "OpenAI API key (API key required)"
     : "OpenAI API key";
 
-  const pillStyle: CSSProperties = {
-    background: "var(--md-sys-color-surface-container)",
-    borderRadius: "var(--md-sys-shape-corner-large)",
-    boxShadow: "var(--md-sys-elevation-level-1)",
-  };
-
   return (
-    <div className="relative p-1" style={pillStyle}>
-      <button
-        type="button"
-        onClick={onClick}
-        aria-label={label}
-        title={showRequiredBadge ? "API key required" : "OpenAI API key"}
-        className="size-10 rounded-full flex items-center justify-center transition-colors hover:bg-[color:var(--md-sys-color-on-surface)]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--md-sys-color-primary)]"
-        style={{ color: "var(--md-sys-color-on-surface-variant)" }}
-      >
-        <span className="material-symbols-outlined" aria-hidden="true">
-          key
-        </span>
-      </button>
+    <div className="relative toolbar">
+      <IconButton icon="key" label={label} onClick={onClick} />
       {showRequiredBadge && (
         <span
-          aria-hidden="true"
-          className="absolute top-1 right-1 size-2.5 rounded-full"
-          style={{
-            background: "var(--md-sys-color-error)",
-            boxShadow: "0 0 0 2px var(--md-sys-color-surface-container)",
-          }}
+          aria-hidden
+          className="absolute top-1 right-1 size-2.5 rounded-full pointer-events-none"
+          style={{ background: colorTextStatusError }}
         />
       )}
     </div>

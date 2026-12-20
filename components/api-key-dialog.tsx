@@ -1,14 +1,14 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type FormEvent,
-  type KeyboardEvent,
-} from "react";
+import Modal from "@cloudscape-design/components/modal";
+import FormField from "@cloudscape-design/components/form-field";
+import Input from "@cloudscape-design/components/input";
+import Alert from "@cloudscape-design/components/alert";
+import Box from "@cloudscape-design/components/box";
+import SpaceBetween from "@cloudscape-design/components/space-between";
+import Button from "@cloudscape-design/components/button";
+import Link from "@cloudscape-design/components/link";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   clearStoredKey,
   maskKey,
@@ -40,51 +40,11 @@ export default function ApiKeyDialog({
   const savedKey = useStoredKey();
   const [draft, setDraft] = useState("");
   const [inlineError, setInlineError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
     setDraft("");
-    if (reason === "invalid_key") {
-      setInlineError(REASON_BANNER.invalid_key);
-    } else {
-      setInlineError(null);
-    }
-    const id = requestAnimationFrame(() => inputRef.current?.focus());
-    return () => cancelAnimationFrame(id);
+    setInlineError(reason === "invalid_key" ? REASON_BANNER.invalid_key : null);
   }, [open, reason]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  const handleTrap = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Tab") return;
-    const node = dialogRef.current;
-    if (!node) return;
-    const focusables = node.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    );
-    if (focusables.length === 0) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  }, []);
 
   if (!open) return null;
 
@@ -111,177 +71,59 @@ export default function ApiKeyDialog({
     setInlineError(null);
   };
 
-  const banner = REASON_BANNER[reason];
-  const showBanner = banner !== null && (reason !== "invalid_key" || !inlineError);
-
-  const surfaceStyle: CSSProperties = {
-    background: "var(--md-sys-color-surface-container-high)",
-    color: "var(--md-sys-color-on-surface)",
-    borderRadius: "var(--md-sys-shape-corner-large)",
-    boxShadow: "var(--md-sys-elevation-level-3)",
-  };
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      role="presentation"
+    <Modal
+      visible={open}
+      onDismiss={onClose}
+      closeAriaLabel="Close dialog"
+      header="OpenAI API Key"
     >
-      <button
-        type="button"
-        aria-label="Close dialog"
-        onClick={onClose}
-        className="absolute inset-0 cursor-default"
-        style={{
-          background:
-            "color-mix(in srgb, var(--md-sys-color-scrim) 40%, transparent)",
-        }}
-      />
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="api-key-dialog-title"
-        onKeyDown={handleTrap}
-        className="relative w-full max-w-md p-6 flex flex-col gap-4"
-        style={surfaceStyle}
-      >
-        <h2
-          id="api-key-dialog-title"
-          style={{
-            font: "var(--md-sys-typescale-headline-small-font)",
-            color: "var(--md-sys-color-on-surface)",
-          }}
-        >
-          OpenAI API Key
-        </h2>
-
-        {showBanner && (
-          <div
-            className="px-3 py-2 flex items-start gap-2"
-            style={{
-              background:
-                reason === "invalid_key"
-                  ? "var(--md-sys-color-error-container)"
-                  : "var(--md-sys-color-secondary-container)",
-              color:
-                reason === "invalid_key"
-                  ? "var(--md-sys-color-on-error-container)"
-                  : "var(--md-sys-color-on-secondary-container)",
-              borderRadius: "var(--md-sys-shape-corner-medium)",
-              font: "var(--md-sys-typescale-body-medium-font)",
-            }}
+      <form onSubmit={handleSave}>
+        <SpaceBetween size="m">
+          {reason === "no_key" && <Alert>{REASON_BANNER.no_key}</Alert>}
+          {savedKey && <Box>Saved key: {maskKey(savedKey)}</Box>}
+          <FormField
+            label={savedKey ? "Replace key" : "Enter key"}
+            errorText={inlineError}
           >
-            <span
-              className="material-symbols-outlined"
-              aria-hidden="true"
-              style={{ fontSize: 20, marginTop: 2 }}
-            >
-              {reason === "invalid_key" ? "error" : "key"}
-            </span>
-            <span>{banner}</span>
-          </div>
-        )}
-
-        {savedKey && (
-          <div
-            className="px-3 py-2 flex items-center justify-between"
-            style={{
-              background: "var(--md-sys-color-surface-container)",
-              color: "var(--md-sys-color-on-surface-variant)",
-              borderRadius: "var(--md-sys-shape-corner-medium)",
-              font: "var(--md-sys-typescale-body-small-font)",
-            }}
-          >
-            <span>
-              Saved key:{" "}
-              <span style={{ color: "var(--md-sys-color-on-surface)" }}>
-                {maskKey(savedKey)}
-              </span>
-            </span>
-          </div>
-        )}
-
-        <form onSubmit={handleSave} className="flex flex-col gap-2">
-          <label
-            htmlFor="api-key-input"
-            style={{
-              font: "var(--md-sys-typescale-label-medium-font)",
-              color: "var(--md-sys-color-on-surface-variant)",
-            }}
-          >
-            {savedKey ? "Replace key" : "Enter key"}
-          </label>
-          <input
-            ref={inputRef}
-            id="api-key-input"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              if (inlineError) setInlineError(null);
-            }}
-            placeholder="sk-..."
-            className="px-3 py-2 outline-none focus-visible:ring-2"
-            style={
-              {
-                background: "var(--md-sys-color-surface-container-highest)",
-                color: "var(--md-sys-color-on-surface)",
-                borderRadius: "var(--md-sys-shape-corner-small)",
-                border: "1px solid var(--md-sys-color-outline-variant)",
-                font: "var(--md-sys-typescale-body-medium-font)",
-                "--tw-ring-color": "var(--md-sys-color-primary)",
-              } as CSSProperties
-            }
-          />
-          {inlineError && (
-            <span
-              role="alert"
-              style={{
-                font: "var(--md-sys-typescale-body-small-font)",
-                color: "var(--md-sys-color-error)",
+            <Input
+              autoFocus
+              type="password"
+              autoComplete={false}
+              spellcheck={false}
+              value={draft}
+              placeholder="sk-..."
+              onChange={({ detail }) => {
+                setDraft(detail.value);
+                setInlineError(null);
               }}
-            >
-              {inlineError}
-            </span>
-          )}
-
-          <div className="flex items-center justify-end gap-2 pt-2">
-            {savedKey && (
-              <md-text-button type="button" onClick={handleClear}>
-                Clear
-              </md-text-button>
-            )}
-            <md-text-button type="button" onClick={onClose}>
-              Cancel
-            </md-text-button>
-            <md-filled-tonal-button type="submit">Save</md-filled-tonal-button>
-          </div>
-        </form>
-
-        <p
-          style={{
-            font: "var(--md-sys-typescale-body-small-font)",
-            color: "var(--md-sys-color-on-surface-variant)",
-          }}
-        >
-          Your key is stored only in this browser and sent directly to OpenAI to
-          issue a short-lived client secret when you start a session.{" "}
-          <a
-            href={KEYS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              color: "var(--md-sys-color-primary)",
-              textDecoration: "underline",
-            }}
-          >
-            Get an API key
-          </a>
-          .
-        </p>
-      </div>
-    </div>
+            />
+          </FormField>
+          <Box color="text-body-secondary">
+            Your key is stored only in this browser and sent directly to OpenAI
+            to issue a short-lived client secret when you start a session.{" "}
+            <Link external href={KEYS_URL}>
+              Get an API key
+            </Link>
+            .
+          </Box>
+          <Box textAlign="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              {savedKey && (
+                <Button formAction="none" onClick={handleClear}>
+                  Clear
+                </Button>
+              )}
+              <Button variant="link" formAction="none" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button variant="primary" formAction="submit">
+                Save
+              </Button>
+            </SpaceBetween>
+          </Box>
+        </SpaceBetween>
+      </form>
+    </Modal>
   );
 }

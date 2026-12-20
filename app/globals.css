@@ -1,125 +1,102 @@
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* -----------------------------------------------------------------------
-   Material Design 3 token surface
-   -----------------------------------------------------------------------
-   Color tokens (--md-sys-color-*) are written by lib/m3-theme.ts at runtime
-   from the seed. The static typography / shape / elevation / motion tokens
-   below come straight from the M3 spec and never change.
-   ----------------------------------------------------------------------- */
-
-:root {
-  color-scheme: light dark;
-
-  /* Typography — Roboto Flex for UI, Roboto Mono for code.
-     Each token is a CSS `font` shorthand: weight size/line-height family. */
-  --md-ref-typeface-plain: var(--font-roboto), system-ui, sans-serif;
-  --md-ref-typeface-brand: var(--font-roboto), system-ui, sans-serif;
-  --md-ref-typeface-mono: var(--font-roboto-mono), ui-monospace, monospace;
-
-  --md-sys-typescale-display-large-font: 400 3.5625rem/4rem var(--md-ref-typeface-brand);
-  --md-sys-typescale-display-medium-font: 400 2.8125rem/3.25rem var(--md-ref-typeface-brand);
-  --md-sys-typescale-display-small-font: 400 2.25rem/2.75rem var(--md-ref-typeface-brand);
-  --md-sys-typescale-headline-large-font: 400 2rem/2.5rem var(--md-ref-typeface-brand);
-  --md-sys-typescale-headline-medium-font: 400 1.75rem/2.25rem var(--md-ref-typeface-brand);
-  --md-sys-typescale-headline-small-font: 400 1.5rem/2rem var(--md-ref-typeface-brand);
-  --md-sys-typescale-title-large-font: 400 1.375rem/1.75rem var(--md-ref-typeface-brand);
-  --md-sys-typescale-title-medium-font: 500 1rem/1.5rem var(--md-ref-typeface-plain);
-  --md-sys-typescale-title-small-font: 500 0.875rem/1.25rem var(--md-ref-typeface-plain);
-  --md-sys-typescale-body-large-font: 400 1rem/1.5rem var(--md-ref-typeface-plain);
-  --md-sys-typescale-body-medium-font: 400 0.875rem/1.25rem var(--md-ref-typeface-plain);
-  --md-sys-typescale-body-small-font: 400 0.75rem/1rem var(--md-ref-typeface-plain);
-  --md-sys-typescale-label-large-font: 500 0.875rem/1.25rem var(--md-ref-typeface-plain);
-  --md-sys-typescale-label-medium-font: 500 0.75rem/1rem var(--md-ref-typeface-plain);
-  --md-sys-typescale-label-small-font: 500 0.6875rem/1rem var(--md-ref-typeface-plain);
-
-  /* Shape — corner radii. */
-  --md-sys-shape-corner-none: 0;
-  --md-sys-shape-corner-extra-small: 4px;
-  --md-sys-shape-corner-small: 8px;
-  --md-sys-shape-corner-medium: 12px;
-  --md-sys-shape-corner-large: 16px;
-  --md-sys-shape-corner-extra-large: 28px;
-  --md-sys-shape-corner-full: 9999px;
-
-  /* Elevation — surface tonal+shadow combos per level. */
-  --md-sys-elevation-level-0: none;
-  --md-sys-elevation-level-1:
-    0px 1px 2px 0px rgb(0 0 0 / 0.30),
-    0px 1px 3px 1px rgb(0 0 0 / 0.15);
-  --md-sys-elevation-level-2:
-    0px 1px 2px 0px rgb(0 0 0 / 0.30),
-    0px 2px 6px 2px rgb(0 0 0 / 0.15);
-  --md-sys-elevation-level-3:
-    0px 1px 3px 0px rgb(0 0 0 / 0.30),
-    0px 4px 8px 3px rgb(0 0 0 / 0.15);
-  --md-sys-elevation-level-4:
-    0px 2px 3px 0px rgb(0 0 0 / 0.30),
-    0px 6px 10px 4px rgb(0 0 0 / 0.15);
-  --md-sys-elevation-level-5:
-    0px 4px 4px 0px rgb(0 0 0 / 0.30),
-    0px 8px 12px 6px rgb(0 0 0 / 0.15);
-
-  /* Motion — durations and easings. */
-  --md-sys-motion-duration-short-1: 50ms;
-  --md-sys-motion-duration-short-2: 100ms;
-  --md-sys-motion-duration-short-3: 150ms;
-  --md-sys-motion-duration-short-4: 200ms;
-  --md-sys-motion-duration-medium-1: 250ms;
-  --md-sys-motion-duration-medium-2: 300ms;
-  --md-sys-motion-duration-medium-3: 350ms;
-  --md-sys-motion-duration-medium-4: 400ms;
-  --md-sys-motion-duration-long-1: 450ms;
-  --md-sys-motion-duration-long-2: 500ms;
-  --md-sys-motion-duration-long-3: 550ms;
-  --md-sys-motion-duration-long-4: 600ms;
-  --md-sys-motion-duration-extra-long-1: 700ms;
-  --md-sys-motion-duration-extra-long-2: 800ms;
-  --md-sys-motion-duration-extra-long-3: 900ms;
-  --md-sys-motion-duration-extra-long-4: 1000ms;
-
-  --md-sys-motion-easing-linear: cubic-bezier(0, 0, 1, 1);
-  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --md-sys-motion-easing-standard-decelerate: cubic-bezier(0, 0, 0, 1);
-  --md-sys-motion-easing-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
-  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
-  --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
-  --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
-}
-
 html,
-body {
+body,
+.workspace {
   height: 100%;
-}
-
-body {
   margin: 0;
-  font: var(--md-sys-typescale-body-medium-font);
-  color: var(--md-sys-color-on-surface, #1c1b1f);
-  background: var(--md-sys-color-surface, #fffbfe);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
-
-/* Material Symbols (outlined). The variable font is loaded via @import above. */
-.material-symbols-outlined {
-  font-family: "Material Symbols Outlined";
-  font-weight: normal;
-  font-style: normal;
-  font-size: 24px;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-block;
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+.workspace {
+  position: relative;
+  overflow: hidden;
+  background: var(--canvas);
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+}
+.toolbar {
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 4px;
+}
+.session-controls {
+  position: absolute;
+  width: max-content;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-inline: 12px 6px;
   white-space: nowrap;
-  direction: ltr;
-  font-variation-settings:
-    "FILL" 0,
-    "wght" 400,
-    "GRAD" 0,
-    "opsz" 24;
+  z-index: 20;
+}
+.editor {
+  background: var(--surface);
+  border-left: 1px solid var(--divider);
+  box-sizing: border-box;
+}
+.source,
+.source pre,
+.source textarea {
+  font: inherit;
+  font-family: var(--mono);
+}
+.source textarea {
+  color: inherit;
+  min-width: 0;
+}
+.source textarea::placeholder {
+  color: var(--secondary);
+  white-space: normal;
+}
+.source textarea:focus-visible,
+.viewport:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+@container (max-width: 480px) {
+  .diagram-actions {
+    bottom: 80px;
+  }
+  .diagram-error {
+    top: 64px;
+    bottom: auto;
+    right: 64px;
+    left: 8px;
+    transform: none;
+  }
+}
+@media (max-width: 760px) {
+  .workspace {
+    display: flex;
+    flex-direction: column;
+  }
+  .canvas {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+  .workspace .editor {
+    position: relative;
+    width: 100% !important;
+    height: 40%;
+    border-top: 1px solid var(--divider);
+  }
+  .workspace .editor.collapsed {
+    height: 40px;
+  }
+  .editor [role="separator"] {
+    display: none;
+  }
+  .panel-toggle {
+    transform: rotate(90deg);
+  }
 }

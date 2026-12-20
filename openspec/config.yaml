@@ -1,10 +1,10 @@
 schema: spec-driven
 
 context: |
-  Tech stack: Next.js 15, React 19, TypeScript, TailwindCSS 3, Mermaid 11, Material Web (M3)
+  Tech stack: Next.js 15, React 19, TypeScript, TailwindCSS 3, Mermaid 11, Cloudscape Design System
   We use conventional commits (feat, fix, refactor, docs, ci, etc.)
   Domain: Voice Mermaid Builder — build/edit Mermaid diagrams by voice via the OpenAI Realtime API over WebRTC, using function calling (set_diagram, patch_diagram)
-  Key surfaces: lib/config.ts (model prompt/voice), lib/diagram-tools.ts (tool surface), lib/m3-theme.ts (Material 3 theming), /api/session (mints short-lived Realtime client secret)
+  Key surfaces: lib/config.ts (model prompt/voice), lib/diagram-tools.ts (tool surface), lib/theme-mode.ts (Cloudscape mode), /api/session (mints short-lived Realtime client secret)
   Persistence: localStorage only (diagram, side-panel layout, optional per-visitor API key); no server-side storage of keys
   i18n: language-agnostic — assistant replies in whatever language the user spoke
 

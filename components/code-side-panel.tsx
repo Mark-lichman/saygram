@@ -1,5 +1,8 @@
 "use client";
 
+import Button from "@cloudscape-design/components/button";
+import Header from "@cloudscape-design/components/header";
+import IconButton from "@/components/icon-button";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import {
@@ -31,8 +34,7 @@ export default function CodeSidePanel({
 
   const lineCount = code.length === 0 ? 1 : code.split("\n").length;
   const lineNumbers = useMemo(
-    () =>
-      Array.from({ length: lineCount }, (_, i) => String(i + 1)).join("\n"),
+    () => Array.from({ length: lineCount }, (_, i) => String(i + 1)).join("\n"),
     [lineCount],
   );
   const gutterDigits = String(lineCount).length;
@@ -82,13 +84,11 @@ export default function CodeSidePanel({
 
   return (
     <aside
-      className={`absolute top-0 right-0 h-full flex z-20 ${
+      className={`editor ${collapsed ? "collapsed" : ""} absolute top-0 right-0 h-full flex z-20 ${
         isResizing ? "" : "transition-[width] duration-200 ease-out"
       }`}
       style={{
-        width: collapsed ? PANEL_COLLAPSED_WIDTH : panelWidth,
-        background: "var(--md-sys-color-surface-container)",
-        borderLeft: "1px solid var(--md-sys-color-outline-variant)",
+        width: collapsed ? PANEL_COLLAPSED_WIDTH : `min(${panelWidth}px, 55%)`,
       }}
     >
       {!collapsed && (
@@ -102,58 +102,42 @@ export default function CodeSidePanel({
         />
       )}
 
-      <div className="w-10 h-10 flex items-center justify-center shrink-0">
-        <md-icon-button
+      <div className="panel-toggle w-10 h-10 flex items-center justify-center shrink-0">
+        <IconButton
+          icon={collapsed ? "angle-left" : "angle-right"}
           onClick={onToggle}
-          aria-label={collapsed ? "Expand code panel" : "Collapse code panel"}
-        >
-          <span className="material-symbols-outlined">
-            {collapsed ? "chevron_left" : "chevron_right"}
-          </span>
-        </md-icon-button>
+          label={collapsed ? "Expand code panel" : "Collapse code panel"}
+        />
       </div>
-
       {!collapsed && (
         <div className="flex flex-col flex-1 min-w-0">
           <div
-            className="flex items-center justify-between px-3 py-2"
-            style={{
-              borderBottom: "1px solid var(--md-sys-color-outline-variant)",
-            }}
+            className="px-3 py-2"
+            style={{ borderBottom: "1px solid var(--divider)" }}
           >
-            <span
-              style={{
-                font: "var(--md-sys-typescale-label-large-font)",
-                color: "var(--md-sys-color-on-surface-variant)",
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-              }}
+            <Header
+              variant="h3"
+              actions={
+                <Button
+                  iconName={copied ? "status-positive" : "copy"}
+                  onClick={handleCopy}
+                  disabled={!code}
+                >
+                  {copied ? "Copied!" : "Copy code"}
+                </Button>
+              }
             >
               Mermaid
-            </span>
-            <md-filled-tonal-button
-              onClick={handleCopy}
-              disabled={!code}
-              aria-label={copied ? "Copied!" : "Copy code"}
-            >
-              <span slot="icon" className="material-symbols-outlined">
-                {copied ? "check" : "content_copy"}
-              </span>
-              {copied ? "Copied!" : "Copy code"}
-            </md-filled-tonal-button>
+            </Header>
           </div>
-
-          <div className="flex flex-1 min-h-0">
+          <div className="source flex flex-1 min-h-0">
             <div
               ref={gutterRef}
               aria-hidden
               className="overflow-hidden select-none py-3 pl-2 pr-2 text-right shrink-0"
               style={{
-                font: "var(--md-sys-typescale-body-medium-font)",
-                fontFamily: "var(--md-ref-typeface-mono)",
-                color: "var(--md-sys-color-on-surface-variant)",
-                borderRight:
-                  "1px solid var(--md-sys-color-outline-variant)",
+                color: "var(--secondary)",
+                borderRight: "1px solid var(--divider)",
                 minWidth: `${gutterDigits + 1}ch`,
               }}
             >
@@ -174,11 +158,7 @@ export default function CodeSidePanel({
               autoCapitalize="off"
               data-gramm="false"
               className="flex-1 overflow-auto p-3 bg-transparent border-0 outline-none resize-none whitespace-pre"
-              style={{
-                font: "var(--md-sys-typescale-body-medium-font)",
-                fontFamily: "var(--md-ref-typeface-mono)",
-                color: "var(--md-sys-color-on-surface)",
-              }}
+              aria-label="Mermaid source"
             />
           </div>
         </div>

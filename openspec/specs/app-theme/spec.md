@@ -30,18 +30,18 @@ The HTML document SHALL include an inline script in `<head>`, emitted before any
 
 #### Scenario: Script runs before first paint
 - **WHEN** the browser parses the document head
-- **THEN** the inline script executes and sets `<html data-theme="...">` before stylesheets that consume the M3 token variables resolve, so there is no flash of the wrong scheme
+- **THEN** the inline script executes and sets `<html data-theme="...">` before stylesheets that consume the Cloudscape token variables resolve, so there is no flash of the wrong scheme
 
 #### Scenario: matchMedia throws or is unavailable
 - **WHEN** the inline script's call to `window.matchMedia(...)` throws at runtime
 - **THEN** the script catches the error and sets `<html data-theme="dark">` as a safe default
 
 ### Requirement: Live OS scheme changes update the applied theme
-While the app is mounted, it SHALL subscribe to `prefers-color-scheme` changes and, on each change, recompute and apply the M3 theme tokens for the new scheme so the rendered UI updates without a reload.
+While the app is mounted, it SHALL subscribe to `prefers-color-scheme` changes and, on each change, apply the Cloudscape theme tokens for the new scheme so the rendered UI updates without a reload.
 
 #### Scenario: User flips OS appearance mid-session
 - **WHEN** the user changes their OS appearance from light to dark (or vice versa) while the app is open
-- **THEN** the app re-applies the M3 theme for the new scheme, `<html data-theme>` updates, and the visible UI repaints in the new scheme without requiring a refresh
+- **THEN** the app re-applies the Cloudscape theme for the new scheme, `<html data-theme>` updates, and the visible UI repaints in the new scheme without requiring a refresh
 
 #### Scenario: Subscription is torn down on unmount
 - **WHEN** the component that owns the `prefers-color-scheme` listener unmounts

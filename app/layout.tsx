@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Roboto, Roboto_Mono } from "next/font/google";
+import "@cloudscape-design/global-styles/index.css";
 import { themeInitScript } from "@/lib/theme-pref";
 import "./globals.css";
 
@@ -15,19 +15,6 @@ const metadataBase = new URL(
 );
 
 const asset = (path: string) => `${basePath}${path}`;
-
-const roboto = Roboto({
-  variable: "--font-roboto",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "700"],
-  display: "swap",
-});
-
-const robotoMono = Roboto_Mono({
-  variable: "--font-roboto-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase,
@@ -70,10 +57,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body
-        className={`${roboto.variable} ${robotoMono.variable} antialiased`}
-        suppressHydrationWarning
-      >
+      <body>
         {children}
       </body>
     </html>

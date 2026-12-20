@@ -1,5 +1,9 @@
 "use client";
 
+import Alert from "@cloudscape-design/components/alert";
+import Box from "@cloudscape-design/components/box";
+import Icon from "@cloudscape-design/components/icon";
+import Spinner from "@cloudscape-design/components/spinner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseMermaid, renderMermaid } from "@/lib/mermaid";
 import DiagramViewport from "@/components/diagram-viewport";
@@ -9,6 +13,7 @@ import type { ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
 
 interface DiagramCanvasProps {
   code: string;
+  mode: "light" | "dark";
   parseError?: string | null;
 }
 
@@ -32,7 +37,8 @@ function fitToView(ref: ReactZoomPanPinchRef | null) {
   }
 
   const wRect = wrapper.getBoundingClientRect();
-  const availW = Math.max(wRect.width - FIT_PADDING_PX * 2, 0);
+  // Keep the centered diagram clear of the floating toolbar.
+  const availW = Math.max(wRect.width - 2 * 64, 0);
   const availH = Math.max(wRect.height - FIT_PADDING_PX * 2, 0);
 
   const fitScale = Math.min(availW / intrinsicW, availH / intrinsicH);
@@ -44,7 +50,11 @@ function fitToView(ref: ReactZoomPanPinchRef | null) {
   ref.setTransform(x, y, scale, 200);
 }
 
-export default function DiagramCanvas({ code, parseError }: DiagramCanvasProps) {
+export default function DiagramCanvas({
+  code,
+  mode,
+  parseError,
+}: DiagramCanvasProps) {
   const [svg, setSvg] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -88,7 +98,11 @@ export default function DiagramCanvas({ code, parseError }: DiagramCanvasProps) 
       }
 
       const id = `mermaid-${myRenderId}`;
-      const rendered = await renderMermaid(id, code);
+      const rendered = await renderMermaid(
+        id,
+        code,
+        mode === "dark" ? "dark" : "default",
+      );
       if (cancelled || renderIdRef.current !== myRenderId) return;
 
       if (spinnerTimer) clearTimeout(spinnerTimer);
@@ -107,7 +121,7 @@ export default function DiagramCanvas({ code, parseError }: DiagramCanvasProps) 
       clearTimeout(debounceTimer);
       if (spinnerTimer) clearTimeout(spinnerTimer);
     };
-  }, [code]);
+  }, [code, mode]);
 
   // Auto-fit when the rendered source changes from one valid value to another.
   useEffect(() => {
@@ -131,26 +145,14 @@ export default function DiagramCanvas({ code, parseError }: DiagramCanvasProps) 
   return (
     <div className="size-full relative">
       {isEmpty ? (
-        <div className="size-full flex flex-col items-center justify-center p-8 gap-4">
-          <span
-            className="material-symbols-outlined"
-            style={{
-              fontSize: 48,
-              color: "var(--md-sys-color-on-surface-variant)",
-            }}
-            aria-hidden="true"
-          >
-            auto_awesome
-          </span>
-          <p
-            className="text-center max-w-md"
-            style={{
-              font: "var(--md-sys-typescale-body-large-font)",
-              color: "var(--md-sys-color-on-surface-variant)",
-            }}
-          >
-            Start speaking — describe a diagram or a system you want to visualize.
-          </p>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
+          <Icon name="gen-ai" size="big" variant="subtle" />
+          <div className="max-w-md">
+            <Box fontSize="heading-s" color="text-body-secondary">
+              Start speaking — describe a diagram or a system you want to
+              visualize.
+            </Box>
+          </div>
         </div>
       ) : (
         <>
@@ -161,7 +163,7 @@ export default function DiagramCanvas({ code, parseError }: DiagramCanvasProps) 
               dangerouslySetInnerHTML={{ __html: svg }}
             />
           </DiagramViewport>
-          <div className="absolute bottom-4 right-4 z-20 flex flex-col items-end gap-3">
+          <div className="diagram-actions absolute bottom-4 right-4 z-20 flex flex-col items-end gap-3">
             <ExportControls
               getSvgElement={getSvgElement}
               hasValidRender={!!svg}
@@ -173,35 +175,16 @@ export default function DiagramCanvas({ code, parseError }: DiagramCanvasProps) 
 
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div
-            className="p-4"
-            style={{
-              background:
-                "color-mix(in srgb, var(--md-sys-color-surface-container) 60%, transparent)",
-              backdropFilter: "blur(4px)",
-              borderRadius: "var(--md-sys-shape-corner-full)",
-            }}
-          >
-            <md-circular-progress indeterminate aria-label="Rendering diagram" />
+          <div className="toolbar" role="status" aria-label="Rendering diagram">
+            <Spinner size="large" />
           </div>
         </div>
       )}
-
       {showError && (
-        <div
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 max-w-xl flex items-center gap-2"
-          style={{
-            background: "var(--md-sys-color-error-container)",
-            color: "var(--md-sys-color-on-error-container)",
-            borderRadius: "var(--md-sys-shape-corner-medium)",
-            font: "var(--md-sys-typescale-body-medium-font)",
-            boxShadow: "var(--md-sys-elevation-level-2)",
-          }}
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: 20 }}>
-            error
-          </span>
-          Invalid diagram syntax — asking the model to retry
+        <div className="diagram-error absolute bottom-24 left-1/2 -translate-x-1/2 max-w-xl">
+          <Alert type="error">
+            Invalid diagram syntax — asking the model to retry
+          </Alert>
         </div>
       )}
     </div>
