@@ -40,7 +40,8 @@ function safeRemoveItem(key: string): boolean {
 
 export function getEngine(): Engine {
   const stored = safeGetItem("ui:engine");
-  return stored === "drawio" || stored === "opm" ? stored : "mermaid";
+  if (stored === "drawio" || stored === "mermaid") return stored;
+  return "opm";
 }
 
 export function saveEngine(engine: Engine) {

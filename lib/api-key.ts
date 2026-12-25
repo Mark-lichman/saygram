@@ -40,7 +40,15 @@ function safeRemove(key: string): void {
   }
 }
 
-// One key per provider, each kept only in this browser's localStorage.
+// A key from .env.local, for local use only: Next.js puts NEXT_PUBLIC_ values
+// into the page, so never set these for a public deployment.
+const LOCAL_KEYS: Record<Provider, string | undefined> = {
+  openai: process.env.NEXT_PUBLIC_OPENAI_API_KEY,
+  gemini: process.env.NEXT_PUBLIC_GEMINI_API_KEY,
+};
+
+// One key per provider, kept in this browser's localStorage. With none saved,
+// the .env.local key applies, so every local browser works with no setup.
 function createKeyStore(provider: Provider) {
   const storageKey = `${provider}:apiKey`;
   let currentKey: string | null = null;
@@ -50,7 +58,7 @@ function createKeyStore(provider: Provider) {
   return {
     hydrate(): void {
       if (hydrated || typeof window === "undefined") return;
-      currentKey = safeGet(storageKey);
+      currentKey = safeGet(storageKey) || LOCAL_KEYS[provider]?.trim() || null;
       hydrated = true;
       notify();
     },
@@ -127,9 +135,11 @@ const PROVIDER_KEY = "ui:voiceProvider";
 const GEMINI_MODEL_KEY = "ui:geminiModel";
 
 export function getProvider(): Provider {
-  return typeof window !== "undefined" && safeGet(PROVIDER_KEY) === "gemini"
-    ? "gemini"
-    : "openai";
+  if (typeof window === "undefined") return "openai";
+  const saved = safeGet(PROVIDER_KEY);
+  if (saved === "gemini" || saved === "openai") return saved;
+  // Nothing picked yet: use Gemini when only a local Gemini key exists.
+  return LOCAL_KEYS.gemini && !LOCAL_KEYS.openai ? "gemini" : "openai";
 }
 export function saveProvider(provider: Provider) {
   safeSet(PROVIDER_KEY, provider);
