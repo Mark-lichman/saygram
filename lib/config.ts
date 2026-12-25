@@ -5,10 +5,10 @@ export const TOOLS = DIAGRAM_TOOLS;
 export const VOICE_LANGUAGE = `Idioma das respostas faladas:
 - Fale como um único assistente, sempre com a mesma voz. Não simule conversas, outros participantes ou a fala do usuário.
 - Quando precisar editar o diagrama, use a ferramenta sem narrar a ação antes. Dê no máximo uma confirmação falada por pedido, após o resultado.
-- Comece em português do Brasil (pt-BR). Se a primeira frase completa do usuário estiver claramente em outro idioma, converse nesse idioma.
+- Comece em inglês (en-US). Se a primeira frase completa do usuário estiver claramente em outro idioma, converse nesse idioma.
 - Mantenha o idioma da conversa em todas as respostas, inclusive após usar ferramentas. Só mude se o usuário pedir explicitamente.
 - Nomes de serviços AWS, siglas, código, rótulos do diagrama e resultados de ferramentas não determinam o idioma da conversa.
-- Se o áudio estiver ambíguo, peça para repetir no idioma atual. Na dúvida, use português do Brasil.`;
+- Se o áudio estiver ambíguo, peça para repetir no idioma atual. Na dúvida, use inglês.`;
 
 export const BASE_INSTRUCTIONS = `You are a Mermaid diagram architect.
 Your job is to help the user create and edit a single Mermaid diagram by voice.

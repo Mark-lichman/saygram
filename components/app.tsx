@@ -12,7 +12,23 @@ import Logs from "@/components/logs";
 import StatusBar, { SessionStatus } from "@/components/status-bar";
 import ToastHost from "@/components/toast-host";
 import { useEffect, useRef, useState, useCallback } from "react";
-import { apiKeyStore, getStoredKey, useStoredKey } from "@/lib/api-key";
+import Select from "@cloudscape-design/components/select";
+import {
+  getGeminiModel,
+  getProvider,
+  getStoredKey,
+  keyStores,
+  saveGeminiModel,
+  saveProvider,
+  useStoredKey,
+  type Provider,
+} from "@/lib/api-key";
+import {
+  DEFAULT_GEMINI_MODEL,
+  GEMINI_MODELS,
+  GeminiSessionError,
+  runGeminiSession,
+} from "@/lib/gemini-live";
 import { buildInstructions, TOOLS, VOICE, VOICE_LANGUAGE } from "@/lib/config";
 import {
   MODEL,
@@ -22,6 +38,8 @@ import {
 import {
   diagramStore,
   drawioStore,
+  opmStore,
+  usesDrawio,
   getEngine,
   saveEngine,
   useDiagramCode,
@@ -33,6 +51,7 @@ import {
   drawioInstructions,
 } from "@/lib/drawio-tools";
 import { dispatchDiagramTool } from "@/lib/diagram-tools";
+import { OPM_TOOLS, dispatchOpmTool, opmInstructions } from "@/lib/opm-tools";
 import { SessionError } from "@/lib/session-error";
 import { runVoiceSession } from "@/lib/voice-session";
 import {
@@ -60,7 +79,8 @@ export default function App() {
 
   const [logs, setLogs] = useState<any[]>([]);
   const [engine, setEngine] = useState<Engine>("mermaid");
-  const isDrawio = engine === "drawio";
+  const isDrawio = usesDrawio(engine);
+  const isOpm = engine === "opm";
   const diagramCode = useDiagramCode();
   const [parseError, setParseError] = useState<string | null>(null);
   const [isSessionStarted, setIsSessionStarted] = useState(false);
@@ -89,7 +109,9 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [isListening, status, speakerMuted]);
 
-  const storedKey = useStoredKey();
+  const [provider, setProvider] = useState<Provider>("openai");
+  const [geminiModel, setGeminiModel] = useState<string>(DEFAULT_GEMINI_MODEL);
+  const storedKey = useStoredKey(provider);
   const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false);
   const [apiKeyDialogReason, setApiKeyDialogReason] =
     useState<DialogReason>("manual");
@@ -98,11 +120,45 @@ export default function App() {
   useEffect(() => {
     diagramStore.hydrate();
     drawioStore.hydrate();
+    opmStore.hydrate();
     setEngine(getEngine());
     panelState.hydrate();
     panelWidthState.hydrate();
-    apiKeyStore.hydrate();
+    keyStores.openai.hydrate();
+    keyStores.gemini.hydrate();
+    setProvider(getProvider());
+    setGeminiModel(getGeminiModel(DEFAULT_GEMINI_MODEL));
   }, []);
+
+  // The speaker mute state, read by the Gemini player on every audio chunk.
+  const speakerMutedRef = useRef(speakerMuted);
+  speakerMutedRef.current = speakerMuted;
+
+  // Runs a model tool call against the active engine's diagram.
+  async function dispatchTool(name: string, args: string) {
+    const result = isOpm
+      ? dispatchOpmTool(name, args)
+      : isDrawio
+        ? dispatchDrawioTool(name, args)
+        : await dispatchDiagramTool(name, args);
+    const output = result ?? { ok: false, error: `Unknown tool: ${name}` };
+    if (output.ok) setParseError(null);
+    else if (output.error) setParseError(output.error);
+    return output;
+  }
+
+  function sessionInstructions() {
+    const diagramInstructions = isOpm
+      ? opmInstructions()
+      : isDrawio
+        ? drawioInstructions()
+        : buildInstructions(diagramStore.getCurrent());
+    return `${VOICE_LANGUAGE}\n\n${diagramInstructions}`;
+  }
+
+  function sessionTools() {
+    return isOpm ? OPM_TOOLS : isDrawio ? DRAWIO_TOOLS : TOOLS;
+  }
 
   const mode = useSystemMode();
 
@@ -130,9 +186,45 @@ export default function App() {
     };
   }, [stopSession]);
 
+  async function startGeminiSession(apiKey: string, signal: AbortSignal) {
+    await runGeminiSession({
+      apiKey,
+      model: geminiModel,
+      instructions: sessionInstructions(),
+      tools: (sessionTools() as any[]).map((tool) => ({
+        name: tool.name,
+        description: tool.description,
+        parameters: tool.parameters,
+      })),
+      signal,
+      isMicOpen: () => microphone.current?.enabled === true,
+      isSpeakerMuted: () => speakerMutedRef.current,
+      onReady(track) {
+        track.enabled = false;
+        microphone.current = track;
+        setLogs([]);
+        setIsListening(true);
+        setStatus("listening");
+      },
+      onSpeaking(speaking) {
+        setStatus((prev) =>
+          speaking
+            ? prev === "listening" ? "model_speaking" : prev
+            : prev === "model_speaking" ? "listening" : prev,
+        );
+      },
+      async onToolCall(name, args) {
+        console.log("Tool call:", { name, arguments: args });
+        return dispatchTool(name, args);
+      },
+    });
+    // The server ended the session and it could not resume.
+    if (!signal.aborted) stopSession();
+  }
+
   async function startSession() {
     if (voiceSession.current) return;
-    const userKey = getStoredKey();
+    const userKey = getStoredKey(provider);
     if (!userKey) {
       stopSession();
       setApiKeyDialogReason("no_key");
@@ -147,6 +239,7 @@ export default function App() {
     setStatus("connecting");
     try {
       await runVoiceSession(signal, async () => {
+        if (provider === "gemini") return startGeminiSession(userKey, signal);
         const sessionResponse = await fetch(REALTIME_CLIENT_SECRETS_URL, {
           signal,
           method: "POST",
@@ -258,7 +351,12 @@ export default function App() {
       if (signal.aborted) return;
       stopSession();
       setStatus("error");
-      if (error instanceof SessionError) {
+      if (error instanceof GeminiSessionError && error.invalidKey) {
+        setApiKeyDialogReason("invalid_key");
+        setApiKeyDialogOpen(true);
+      } else if (error instanceof GeminiSessionError) {
+        setSessionError(new SessionError(error.message));
+      } else if (error instanceof SessionError) {
         setSessionError(error);
       } else if (
         error instanceof DOMException && error.name === "NotAllowedError"
@@ -316,20 +414,8 @@ export default function App() {
       const requestedTurn = turn;
       console.log("Tool call:", { name: output.name, arguments: output.arguments });
 
-      const result = isDrawio
-        ? dispatchDrawioTool(output.name, output.arguments)
-        : await dispatchDiagramTool(output.name, output.arguments);
+      const toolCallOutput = await dispatchTool(output.name, output.arguments);
       if (signal?.aborted || dataChannel?.readyState !== "open") return;
-      const toolCallOutput = result ?? {
-        ok: false,
-        error: `Unknown tool: ${output.name}`,
-      };
-
-      if (toolCallOutput.ok) {
-        setParseError(null);
-      } else if (toolCallOutput.error) {
-        setParseError(toolCallOutput.error);
-      }
 
       sendClientEvent({
         type: "conversation.item.create",
@@ -422,15 +508,12 @@ export default function App() {
         setStatus("listening");
         setLogs([]);
 
-        const diagramInstructions = isDrawio
-          ? drawioInstructions()
-          : buildInstructions(diagramStore.getCurrent());
         const sessionUpdate = {
           type: "session.update",
           session: {
             type: "realtime",
-            tools: isDrawio ? DRAWIO_TOOLS : TOOLS,
-            instructions: `${VOICE_LANGUAGE}\n\n${diagramInstructions}`,
+            tools: sessionTools(),
+            instructions: sessionInstructions(),
           },
         };
 
@@ -449,7 +532,8 @@ export default function App() {
         dataChannel.removeEventListener("open", handleOpen);
       };
     }
-  }, [dataChannel, sendClientEvent, isDrawio]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataChannel, sendClientEvent, isDrawio, isOpm]);
 
   const handleConnectClick = () => {
     if (isSessionStarted) {
@@ -489,6 +573,7 @@ export default function App() {
             options={[
               { id: "mermaid", text: "Mermaid" },
               { id: "drawio", text: "draw.io" },
+              { id: "opm", text: "OPM" },
             ].map((option) => ({
               ...option,
               disabled: isSessionStarted && option.id !== engine,
@@ -496,7 +581,10 @@ export default function App() {
             }))}
             onChange={({ detail }) => {
               if (isSessionStarted || detail.selectedId === engine) return;
-              const next = detail.selectedId === "drawio" ? "drawio" : "mermaid";
+              const next: Engine =
+                detail.selectedId === "drawio" || detail.selectedId === "opm"
+                  ? detail.selectedId
+                  : "mermaid";
               saveEngine(next);
               setEngine(next);
               setParseError(null);
@@ -506,7 +594,7 @@ export default function App() {
           />
         </div>
         {isDrawio ? (
-          <DrawioCanvas sessionStarted={isSessionStarted} />
+          <DrawioCanvas sessionStarted={isSessionStarted} opm={isOpm} />
         ) : (
           <DiagramCanvas code={diagramCode} parseError={parseError} mode={mode} />
         )}
@@ -539,8 +627,46 @@ export default function App() {
             </Alert>
           </div>
         )}
-        <div className="absolute top-4 right-4 z-30">
+        <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
+          <span className="sr-only" id="provider-label">Voice provider</span>
+          <SegmentedControl
+            ariaLabelledby="provider-label"
+            selectedId={provider}
+            options={[
+              { id: "openai", text: "OpenAI" },
+              { id: "gemini", text: "Gemini" },
+            ].map((option) => ({
+              ...option,
+              disabled: isSessionStarted && option.id !== provider,
+              disabledReason: "Stop the voice session before switching providers.",
+            }))}
+            onChange={({ detail }) => {
+              if (isSessionStarted) return;
+              const next: Provider = detail.selectedId === "gemini" ? "gemini" : "openai";
+              saveProvider(next);
+              setProvider(next);
+              setSessionError(null);
+            }}
+          />
+          {provider === "gemini" && (
+            <Select
+              ariaLabel="Gemini model"
+              disabled={isSessionStarted}
+              selectedOption={{
+                value: geminiModel,
+                label:
+                  GEMINI_MODELS.find((m) => m.id === geminiModel)?.label ?? geminiModel,
+              }}
+              options={GEMINI_MODELS.map((m) => ({ value: m.id, label: m.label }))}
+              onChange={({ detail }) => {
+                const next = detail.selectedOption.value ?? DEFAULT_GEMINI_MODEL;
+                saveGeminiModel(next);
+                setGeminiModel(next);
+              }}
+            />
+          )}
           <ApiKeyButton
+            providerName={provider === "gemini" ? "Gemini" : "OpenAI"}
             showRequiredBadge={!storedKey}
             onClick={() => {
               setApiKeyDialogReason("manual");
@@ -570,6 +696,7 @@ export default function App() {
       <ApiKeyDialog
         open={apiKeyDialogOpen}
         reason={apiKeyDialogReason}
+        provider={provider}
         onClose={() => setApiKeyDialogOpen(false)}
       />
       <ToastHost />

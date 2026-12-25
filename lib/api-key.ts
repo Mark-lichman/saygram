@@ -2,103 +2,141 @@
 
 import { useSyncExternalStore } from "react";
 
-const STORAGE_KEY = "openai:apiKey";
+export type Provider = "openai" | "gemini";
+
 const MIN_LEN = 20;
 const MAX_LEN = 200;
-const REQUIRED_PREFIX = "sk-";
+// Google issues Gemini keys in two formats: the older AIza... and the newer AQ....
+const PREFIXES: Record<Provider, string[]> = {
+  openai: ["sk-"],
+  gemini: ["AIza", "AQ."],
+};
 
 type Listener = () => void;
-
-let currentKey: string | null = null;
-let hydrated = false;
-const listeners = new Set<Listener>();
 
 export type SetKeyResult =
   | { ok: true }
   | { ok: false; reason: "wrong_prefix" | "too_short" };
 
-function safeGet(): string | null {
+function safeGet(key: string): string | null {
   try {
-    return window.localStorage.getItem(STORAGE_KEY);
+    return window.localStorage.getItem(key);
   } catch {
     return null;
   }
 }
-function safeSet(value: string): void {
+function safeSet(key: string, value: string): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, value);
+    window.localStorage.setItem(key, value);
   } catch {
     /* ignore */
   }
 }
-function safeRemove(): void {
+function safeRemove(key: string): void {
   try {
-    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(key);
   } catch {
     /* ignore */
   }
 }
 
-function notify(): void {
-  listeners.forEach((l) => l());
+// One key per provider, each kept only in this browser's localStorage.
+function createKeyStore(provider: Provider) {
+  const storageKey = `${provider}:apiKey`;
+  let currentKey: string | null = null;
+  let hydrated = false;
+  const listeners = new Set<Listener>();
+  const notify = () => listeners.forEach((l) => l());
+  return {
+    hydrate(): void {
+      if (hydrated || typeof window === "undefined") return;
+      currentKey = safeGet(storageKey);
+      hydrated = true;
+      notify();
+    },
+    subscribe(listener: Listener): () => void {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    getSnapshot(): string | null {
+      return currentKey;
+    },
+    set(value: string): SetKeyResult {
+      const trimmed = value.trim();
+      if (!PREFIXES[provider].some((prefix) => trimmed.startsWith(prefix))) {
+        return { ok: false, reason: "wrong_prefix" };
+      }
+      if (trimmed.length < MIN_LEN || trimmed.length > MAX_LEN) {
+        return { ok: false, reason: "too_short" };
+      }
+      currentKey = trimmed;
+      if (typeof window !== "undefined") safeSet(storageKey, trimmed);
+      notify();
+      return { ok: true };
+    },
+    clear(): void {
+      currentKey = null;
+      if (typeof window !== "undefined") safeRemove(storageKey);
+      notify();
+    },
+  };
 }
 
-export const apiKeyStore = {
-  hydrate(): void {
-    if (hydrated || typeof window === "undefined") return;
-    currentKey = safeGet();
-    hydrated = true;
-    notify();
-  },
-  subscribe(listener: Listener): () => void {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  },
-  getSnapshot(): string | null {
-    return currentKey;
-  },
+export const keyStores = {
+  openai: createKeyStore("openai"),
+  gemini: createKeyStore("gemini"),
 };
 
-export function getStoredKey(): string | null {
-  return currentKey;
+/** The OpenAI key store, under the name the app used before Gemini. */
+export const apiKeyStore = keyStores.openai;
+
+export function getStoredKey(provider: Provider = "openai"): string | null {
+  return keyStores[provider].getSnapshot();
 }
 
-export function setStoredKey(value: string): SetKeyResult {
-  const trimmed = value.trim();
-  if (!trimmed.startsWith(REQUIRED_PREFIX)) {
-    return { ok: false, reason: "wrong_prefix" };
-  }
-  if (trimmed.length < MIN_LEN || trimmed.length > MAX_LEN) {
-    return { ok: false, reason: "too_short" };
-  }
-  currentKey = trimmed;
-  if (typeof window !== "undefined") safeSet(trimmed);
-  notify();
-  return { ok: true };
+export function setStoredKey(
+  value: string,
+  provider: Provider = "openai",
+): SetKeyResult {
+  return keyStores[provider].set(value);
 }
 
-export function clearStoredKey(): void {
-  currentKey = null;
-  if (typeof window !== "undefined") safeRemove();
-  notify();
+export function clearStoredKey(provider: Provider = "openai"): void {
+  keyStores[provider].clear();
 }
 
-export function maskKey(value: string): string {
+export function maskKey(value: string, provider: Provider = "openai"): string {
   if (!value) return "";
-  const last4 = value.slice(-4);
-  return `sk-…${last4}`;
+  const prefix = PREFIXES[provider].find((p) => value.startsWith(p)) ?? "";
+  return `${prefix}…${value.slice(-4)}`;
 }
 
 function getServerSnapshot(): string | null {
   return null;
 }
 
-export function useStoredKey(): string | null {
-  return useSyncExternalStore(
-    apiKeyStore.subscribe,
-    apiKeyStore.getSnapshot,
-    getServerSnapshot,
-  );
+export function useStoredKey(provider: Provider = "openai"): string | null {
+  const store = keyStores[provider];
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, getServerSnapshot);
+}
+
+// The voice provider and Gemini model, remembered between visits.
+const PROVIDER_KEY = "ui:voiceProvider";
+const GEMINI_MODEL_KEY = "ui:geminiModel";
+
+export function getProvider(): Provider {
+  return typeof window !== "undefined" && safeGet(PROVIDER_KEY) === "gemini"
+    ? "gemini"
+    : "openai";
+}
+export function saveProvider(provider: Provider) {
+  safeSet(PROVIDER_KEY, provider);
+}
+export function getGeminiModel(fallback: string): string {
+  return (typeof window !== "undefined" && safeGet(GEMINI_MODEL_KEY)) || fallback;
+}
+export function saveGeminiModel(model: string) {
+  safeSet(GEMINI_MODEL_KEY, model);
 }

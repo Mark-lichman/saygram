@@ -1,4 +1,4 @@
-import { drawingContext, editDrawing, kinds } from "@/lib/drawio";
+import { drawingContext, editDrawing, editResult, kinds } from "@/lib/drawio";
 import { drawioStore } from "@/lib/diagram-store";
 
 const text = { type: "string" };
@@ -103,7 +103,7 @@ export function dispatchDrawioTool(name: string, raw: string) {
     ) {
       drawioStore.commit(xml);
     }
-    return { ok: true, diagram, routed };
+    return { ok: true, routed, ...editResult(edit, diagram) };
   } catch (error) {
     return {
       ok: false,

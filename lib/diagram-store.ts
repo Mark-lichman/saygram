@@ -5,7 +5,12 @@ import { toast } from "@/lib/toast";
 
 type Listener = () => void;
 
-export type Engine = "mermaid" | "drawio";
+export type Engine = "mermaid" | "drawio" | "opm";
+
+/** The engines that draw on the draw.io canvas. */
+export function usesDrawio(engine: Engine) {
+  return engine === "drawio" || engine === "opm";
+}
 
 function safeGetItem(key: string): string | null {
   try {
@@ -34,7 +39,8 @@ function safeRemoveItem(key: string): boolean {
 }
 
 export function getEngine(): Engine {
-  return safeGetItem("ui:engine") === "drawio" ? "drawio" : "mermaid";
+  const stored = safeGetItem("ui:engine");
+  return stored === "drawio" || stored === "opm" ? stored : "mermaid";
 }
 
 export function saveEngine(engine: Engine) {
@@ -96,6 +102,9 @@ function createStore(key: string) {
 
 export const diagramStore = createStore("mermaid:last");
 export const drawioStore = createStore("drawio:last");
+export const opmStore = createStore("opm:last");
+
+export type DiagramStore = typeof drawioStore;
 
 function getServerSnapshot(): string {
   return "";

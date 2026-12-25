@@ -5,16 +5,18 @@ import { colorTextStatusError } from "@cloudscape-design/design-tokens";
 
 interface ApiKeyButtonProps {
   showRequiredBadge: boolean;
+  providerName?: string;
   onClick: () => void;
 }
 
 export default function ApiKeyButton({
   showRequiredBadge,
+  providerName = "OpenAI",
   onClick,
 }: ApiKeyButtonProps) {
   const label = showRequiredBadge
-    ? "OpenAI API key (API key required)"
-    : "OpenAI API key";
+    ? `${providerName} API key (API key required)`
+    : `${providerName} API key`;
 
   return (
     <div className="relative toolbar">

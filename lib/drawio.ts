@@ -66,6 +66,79 @@ const resources = [
   "network_load_balancer",
   "users",
 ];
+
+// Object-Process Methodology (OPM) shapes. Containers hold children: a
+// stateful_object holds its states, an in_zoom holds the subprocesses of the
+// process it zooms into.
+const OPM_FRAME = "whiteSpace=wrap;fontSize=12;strokeWidth=2;";
+const opmShapes: Record<string, { style: string; w: number; h: number }> = {
+  object: {
+    style: `${OPM_FRAME}rounded=0;fillColor=#d5e8d4;strokeColor=#82b366;`,
+    w: 150,
+    h: 60,
+  },
+  control_object: {
+    style: `${OPM_FRAME}rounded=0;fillColor=#fff2cc;strokeColor=#d6b656;`,
+    w: 150,
+    h: 60,
+  },
+  store: {
+    style: `${OPM_FRAME}shape=cylinder3;boundedY=0.25;fillColor=#e1d5e7;strokeColor=#9673a6;`,
+    w: 130,
+    h: 70,
+  },
+  process: {
+    style: `${OPM_FRAME}ellipse;fillColor=#dae8fc;strokeColor=#6c8ebf;`,
+    w: 160,
+    h: 70,
+  },
+  code_process: {
+    style: `${OPM_FRAME}ellipse;fillColor=#f0f0f0;strokeColor=#808080;`,
+    w: 160,
+    h: 70,
+  },
+  human_process: {
+    style: `${OPM_FRAME}ellipse;fillColor=#ffe6cc;strokeColor=#d79b00;`,
+    w: 160,
+    h: 70,
+  },
+  state: {
+    style:
+      "whiteSpace=wrap;fontSize=11;rounded=1;arcSize=50;fillColor=#ffffff;strokeColor=#82b366;",
+    w: 100,
+    h: 34,
+  },
+  note: {
+    style:
+      "whiteSpace=wrap;fontSize=11;rounded=0;dashed=1;dashPattern=6 4;fillColor=#f8cecc;strokeColor=#b85450;align=left;verticalAlign=top;spacing=6;",
+    w: 170,
+    h: 60,
+  },
+};
+const opmGroups: Record<string, string> = {
+  stateful_object: `container=1;collapsible=0;${OPM_FRAME}rounded=0;fillColor=#d5e8d4;strokeColor=#82b366;verticalAlign=top;fontStyle=1;spacingTop=4;`,
+  in_zoom: `container=1;collapsible=0;${OPM_FRAME}rounded=1;arcSize=4;fillColor=none;strokeColor=#6c8ebf;dashed=1;dashPattern=12 6;verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=6;`,
+};
+export const opmKinds = [...Object.keys(opmGroups), ...Object.keys(opmShapes)];
+
+// OPM links. Direction carries meaning: consumption and instrument point
+// object -> process, result points process -> object.
+const BASE_EDGE = "edgeStyle=orthogonalEdgeStyle;rounded=1;html=0;";
+const edgeStyles: Record<string, string> = {
+  flow: "endArrow=block;",
+  consumption: "endArrow=block;endFill=1;strokeColor=#333333;",
+  result: "endArrow=block;endFill=1;strokeColor=#333333;",
+  effect: "startArrow=block;startFill=1;endArrow=block;endFill=1;strokeColor=#333333;",
+  instrument: "endArrow=oval;endFill=0;strokeColor=#333333;",
+  agent: "endArrow=oval;endFill=1;strokeColor=#333333;",
+  invocation: "endArrow=openThin;endFill=0;strokeColor=#e07b00;strokeWidth=2.5;dashed=1;dashPattern=10 5;",
+};
+export const edgeKinds = Object.keys(edgeStyles);
+
+function isGroup(kind: string) {
+  return Object.hasOwn(groups, kind) || Object.hasOwn(opmGroups, kind);
+}
+
 export const kinds = [
   ...Object.keys(groups),
   ...colors.keys(),
@@ -73,12 +146,15 @@ export const kinds = [
   "box",
   "decision",
   "database",
+  ...opmKinds,
 ];
 
 export const blankDrawing =
   '<mxfile><diagram id="architecture" name="Architecture"><mxGraphModel page="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>';
 
 function style(kind: string) {
+  if (Object.hasOwn(opmGroups, kind)) return `html=0;${opmGroups[kind]}`;
+  if (Object.hasOwn(opmShapes, kind)) return `html=0;${opmShapes[kind].style}`;
   const base = "html=0;whiteSpace=wrap;fontSize=13;";
   if (Object.hasOwn(groups, kind)) {
     const [icon, stroke, fill] = groups[kind as keyof typeof groups];
@@ -160,7 +236,11 @@ function cellKind(cell: Element) {
     );
   if (style.includes("container=1") || style.startsWith("group;"))
     return "group";
-  return cell.hasAttribute("vertex") ? "box" : undefined;
+  if (!cell.hasAttribute("vertex")) return undefined;
+  // A shape drawn by hand from the palette: read OPM kinds from its look.
+  if (/(^|;)ellipse(;|$)/.test(style)) return "process";
+  if (/shape=cylinder3/.test(style)) return "database";
+  return "box";
 }
 
 function describe({ cells }: ReturnType<typeof openDrawing>) {
@@ -182,6 +262,8 @@ function describe({ cells }: ReturnType<typeof openDrawing>) {
         parent: cell.getAttribute("parent"),
         source: cell.getAttribute("source") ?? undefined,
         target: cell.getAttribute("target") ?? undefined,
+        ...(cell.hasAttribute("edge") &&
+          cell.getAttribute("kind") && { link: cell.getAttribute("kind") }),
       },
     ];
   });
@@ -196,7 +278,13 @@ export function drawingContext(xml: string) {
 }
 
 type NodeEdit = { id: string; label: string; kind: string; parent: string };
-type EdgeEdit = { id: string; label: string; source: string; target: string };
+type EdgeEdit = {
+  id: string;
+  label: string;
+  source: string;
+  target: string;
+  kind?: string;
+};
 type Position = { id: string; x: number; y: number };
 type Edit = {
   layout?: "resolve" | "reflow" | "routes";
@@ -266,7 +354,7 @@ function arrange(
     const g = cell.querySelector("mxGeometry");
     if (!g || g.getAttribute("relative") === "1") continue;
     const kind = cellKind(cell) ?? "box";
-    if (Object.hasOwn(groups, kind)) {
+    if (isGroup(kind)) {
       const size = arrange(cells, id, layout, depth + 1);
       g.setAttribute(
         "width",
@@ -410,7 +498,7 @@ export function editDrawing(xml: string, edit: Edit) {
     const cell = upsert(id, label, "vertex");
     if (cell.getAttribute("parent") !== parent || cellKind(cell) !== kind) {
       if (
-        !Object.hasOwn(groups, kind) &&
+        !isGroup(kind) &&
         Array.from(cells.values()).some((c) => c.getAttribute("parent") === id)
       ) {
         throw new Error(`Cannot replace a non-empty group: ${id}`);
@@ -418,8 +506,9 @@ export function editDrawing(xml: string, edit: Edit) {
       fresh.add(id);
       const g = cell.querySelector("mxGeometry")!;
       const icon = colors.has(kind) || resources.includes(kind);
-      g.setAttribute("width", icon ? "60" : "150");
-      g.setAttribute("height", "60");
+      const opm = opmShapes[kind];
+      g.setAttribute("width", String(opm?.w ?? (icon ? 60 : 150)));
+      g.setAttribute("height", String(opm?.h ?? 60));
       g.removeAttribute("x");
       g.removeAttribute("y");
       cell.setAttribute("kind", kind);
@@ -435,7 +524,7 @@ export function editDrawing(xml: string, edit: Edit) {
       if (
         !group ||
         seen.has(parent) ||
-        !Object.hasOwn(groups, cellKind(group) ?? "")
+        !isGroup(cellKind(group) ?? "")
       ) {
         throw new Error(`Invalid or circular parent: ${parent}`);
       }
@@ -443,20 +532,22 @@ export function editDrawing(xml: string, edit: Edit) {
       parent = group.getAttribute("parent") ?? "";
     }
   }
-  for (const { id, label, source, target } of edges) {
+  for (const { id, label, source, target, kind = "flow" } of edges) {
     if (
       ![source, target].every((key) => cells.get(key)?.hasAttribute("vertex"))
     ) {
       throw new Error(`Unknown endpoint for ${id}`);
     }
+    if (!Object.hasOwn(edgeStyles, kind)) {
+      throw new Error(`Unsupported link kind: ${kind}`);
+    }
     const cell = upsert(id, label, "edge");
     cell.setAttribute("source", source);
     cell.setAttribute("target", target);
     cell.setAttribute("parent", "1");
-    cell.setAttribute(
-      "style",
-      "edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;html=0;",
-    );
+    if (kind === "flow") cell.removeAttribute("kind");
+    else cell.setAttribute("kind", kind);
+    cell.setAttribute("style", BASE_EDGE + edgeStyles[kind]);
     cell.querySelector("mxGeometry")!.setAttribute("relative", "1");
   }
   if (
@@ -500,5 +591,30 @@ export function editDrawing(xml: string, edit: Edit) {
     routed,
     xml: new XMLSerializer().serializeToString(doc),
     diagram: describe(drawing),
+  };
+}
+
+/**
+ * What a tool result sends back to the voice model. A plain edit returns only
+ * the cells it named, plus every id, so the result stays small as the drawing
+ * grows. A layout change moves many shapes, and an empty edit is a read: both
+ * return the whole drawing.
+ */
+export function editResult(
+  edit: Pick<Edit, "nodes" | "edges" | "remove" | "positions" | "layout" | "reset">,
+  diagram: ReturnType<typeof describe>,
+) {
+  const named = new Set([
+    ...edit.nodes.map((n) => n.id),
+    ...edit.edges.map((e) => e.id),
+    ...(edit.positions ?? []).map((p) => p.id),
+  ]);
+  if (edit.layout || edit.reset || (named.size === 0 && edit.remove.length === 0)) {
+    return { diagram };
+  }
+  return {
+    changed: diagram.filter((cell) => named.has(cell.id)),
+    removed: edit.remove,
+    ids: diagram.map((cell) => cell.id),
   };
 }
